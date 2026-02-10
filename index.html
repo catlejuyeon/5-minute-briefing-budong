@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>부동부동 기술 고도화 발표</title>
+    <!-- 라이브러리 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;900&display=swap');
+        body { font-family: 'Pretendard', sans-serif; overflow: hidden; background-color: #cbd5e1; }
+        
+        /* 모든 이탤릭 효과 강제 제거 */
+        * { font-style: normal !important; }
+
+        .slide-enter { animation: slideIn 0.5s ease-out forwards; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .bg-grid { background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px); background-size: 30px 30px; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.6); }
+        .tech-badge { background: #eff6ff; color: #1e40af; padding: 4px 12px; border-radius: 99px; font-weight: 800; font-size: 0.75rem; border: 1px solid #dbeafe; }
+
+        .pulse-soft { animation: pulse 3s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.2; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.05); } }
+
+        /* 화살표 애니메이션 */
+        @keyframes arrow-flow { 0% { transform: translateX(-5px); opacity: 0.3; } 50% { transform: translateX(5px); opacity: 1; } 100% { transform: translateX(-5px); opacity: 0.3; } }
+        .arrow-anim { animation: arrow-flow 1.5s infinite ease-in-out; }
+
+        .dash-move { stroke-dasharray: 10; animation: dash 20s linear infinite; }
+        @keyframes dash { to { stroke-dashoffset: 1000; } }
+    </style>
+</head>
+<body class="bg-slate-300">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        const Icons = {
+            download: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+            ),
+            refresh: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+            ),
+            box: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+                </svg>
+            ),
+            search: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+            ),
+            chart: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+            ),
+            chevronRight: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <polyline points="9 18 15 12 9 6"/>
+                </svg>
+            ),
+            alert: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+            ),
+            map: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <polygon points="1 6 1 22 8 18 15 22 23 18 23 2 15 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="15" y1="6" x2="15" y2="22"/>
+                </svg>
+            ),
+            database: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                </svg>
+            ),
+            zap: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+            ),
+            award: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+                </svg>
+            ),
+            book: (props) => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+            )
+        };
+
+        const ESLogo = ({ size = 48 }) => (
+            <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
+                <path d="M14.5 2C7.59644 2 2 7.59644 2 14.5C2 21.4036 7.59644 27 14.5 27C17.4116 27 20.0886 26.0044 22.2045 24.3323L27.9362 30.0639L30.0639 27.9362L24.3323 22.2045C26.0044 20.0886 27 17.4116 27 14.5C27 7.59644 21.4036 2 14.5 2ZM5 14.5C5 9.2533 9.2533 5 14.5 5C19.7467 5 24 9.2533 24 14.5C24 16.8913 23.1165 19.0769 21.6591 20.7388L20.7388 21.6591C19.0769 23.1165 16.8913 24 14.5 24C9.2533 24 5 19.7467 5 14.5Z" fill="#00A9E0"/>
+                <path d="M11 11H18V13H11V11Z" fill="#FEB119"/><path d="M11 15H21V17H11V15Z" fill="#24B24B"/><path d="M11 19H16V21H11V19Z" fill="#E8488B"/>
+            </svg>
+        );
+
+        const SlideLayout = ({ title, subtitle, children, slideNumber, totalSlides, isCover }) => (
+            <div className={`flex flex-col h-[85vh] w-full bg-slate-50 border-[10px] border-blue-600 rounded-[2.5rem] shadow-2xl overflow-hidden relative slide-enter ${isCover ? 'justify-center items-center p-20' : 'p-12'}`}>
+                <div className="absolute inset-0 bg-grid opacity-10 pointer-events-none"></div>
+                {!isCover && (
+                    <div className="flex justify-between items-center mb-6 relative z-10 border-b-2 border-slate-100 pb-4 font-black">
+                        <div className="flex items-center gap-6">
+                            <div className="w-14 h-14 bg-blue-600 text-white flex items-center justify-center rounded-2xl text-2xl font-black shadow-lg">0{slideNumber}</div>
+                            <div>
+                                <h1 className="text-4xl font-black text-slate-900 tracking-tight font-black">{title}</h1>
+                                {subtitle && <p className="text-lg text-blue-600 font-bold mt-1 uppercase tracking-widest font-black">{subtitle}</p>}
+                            </div>
+                        </div>
+                        <div className="text-slate-300 font-black text-xl font-black">{slideNumber} / {totalSlides}</div>
+                    </div>
+                )}
+                <div className="flex-grow relative z-10">{children}</div>
+                <div className="mt-6 flex justify-between items-center text-slate-400 font-bold text-sm border-t pt-4">
+                    <div className="flex items-center gap-3"><span className="w-10 h-1 bg-blue-600 rounded-full"></span><span className="text-blue-900 uppercase tracking-tighter font-black">BUDONG BUDONG PROJECT</span></div>
+                    <div className="bg-slate-100 px-4 py-1 rounded-full text-slate-500 font-black font-black">Tech Case Briefing</div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [currentSlide, setCurrentSlide] = useState(0);
+            const slides = [
+                // 0. Cover
+                {
+                    isCover: true,
+                    content: (
+                        <div className="text-center space-y-12 font-black">
+                            <div className="inline-block px-10 py-3 bg-blue-600 text-white rounded-2xl font-black text-xl tracking-[0.2em] shadow-xl">TECHNICAL CASE STUDY</div>
+                            <h1 className="text-7xl lg:text-8xl font-black text-slate-900 leading-[1.1] tracking-tighter uppercase font-black font-black font-black">부동부동<br/><span className="text-blue-600 font-black">기술 고도화</span></h1>
+                            <div className="w-40 h-3 bg-blue-600 mx-auto rounded-full font-black"></div>
+                            <p className="text-3xl text-slate-500 font-bold max-w-4xl mx-auto leading-relaxed text-center font-black">
+                                <strong className="text-slate-900 font-black text-center">40만 건의 부동산 데이터</strong> 전처리 및<br/>
+                                <strong className="text-blue-600 underline underline-offset-8 font-black font-black font-black">Elasticsearch</strong> 기반 반경 검색 시스템 구축
+                            </p>
+                            <div className="pt-10 flex flex-col items-center font-black font-black">
+                                <p className="text-sm font-black text-slate-300 uppercase tracking-widest mb-2 font-black">Developer</p>
+                                <p className="text-5xl font-black text-slate-800 tracking-tighter font-black font-black">성주연</p>
+                            </div>
+                        </div>
+                    )
+                },
+                // 1. 배경 및 문제 정의
+                {
+                    title: "배경 및 문제 정의",
+                    subtitle: "Existing Problems: Admin Boundary Conflict",
+                    content: (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 h-full items-center font-black">
+                            <div className="space-y-6">
+                                <div className="glass-panel p-8 rounded-[2rem] border-l-[12px] border-blue-600 shadow-xl transition-all">
+                                    <h3 className="text-2xl font-black text-blue-700 mb-4 flex items-center gap-3 font-black underline font-black">
+                                        <Icons.map className="w-8 h-8" /> 생활권 중심의 시세 산출
+                                    </h3>
+                                    <p className="text-lg text-slate-600 leading-relaxed font-black font-black">
+                                        사용자의 실제 거주 가치는 '행정동'이 아닌 '물리적 위치'가 결정합니다. <strong>반경 1km 이내</strong>의 실거래 데이터를 수집하여 체감 시세를 반영해야 합니다.
+                                    </p>
+                                </div>
+                                <div className="glass-panel p-8 rounded-[2rem] border-l-[12px] border-red-500 shadow-xl transition-all font-black">
+                                    <h3 className="text-2xl font-black text-red-700 mb-4 flex items-center gap-3 font-black underline font-black">
+                                        <Icons.alert className="w-8 h-8" /> 행정 경계의 모순
+                                    </h3>
+                                    <p className="text-lg text-slate-600 leading-relaxed font-black font-black font-black">
+                                        역삼동과 논현동처럼 인접한 지역임에도 <strong>'동 명칭'</strong>이 다르다는 이유로 비교군에서 제외되는 데이터 유실 문제를 해결하고자 했습니다.
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div className="bg-white p-6 rounded-3xl shadow-inner border-4 border-slate-100 flex flex-col relative overflow-hidden h-full min-h-[420px] font-black">
+                                <div className="flex-grow relative flex items-center justify-center font-black">
+                                    <div className="absolute inset-y-0 left-[50%] w-2 bg-red-500 z-10 opacity-70 font-black">
+                                        <div className="absolute top-4 left-4 whitespace-nowrap text-[12px] font-black text-red-600 uppercase bg-white px-2 rounded border border-red-200 shadow-sm font-black font-black font-black">행정 구역 경계</div>
+                                    </div>
+                                    <div className="absolute inset-y-0 left-0 w-[50%] bg-blue-50/40 flex items-center justify-center font-black opacity-30 text-6xl uppercase font-black">A동</div>
+                                    <div className="absolute inset-y-0 right-0 w-[50%] bg-red-50/40 flex items-center justify-center font-black opacity-30 text-6xl uppercase font-black">B동</div>
+
+                                    <div className="absolute left-[40%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 font-black">
+                                        <svg width="340" height="340" className="pulse-soft overflow-visible font-black">
+                                            <circle cx="170" cy="170" r="150" fill="rgba(29, 78, 216, 0.1)" stroke="#1d4ed8" strokeWidth="4" strokeDasharray="12" className="dash-move font-black" />
+                                            <rect x="50" y="310" width="240" height="30" rx="15" fill="#1d4ed8" font-black />
+                                            <text x="170" y="330" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="900" fontStyle="normal" font-black>반경 검색: 경계 밖 데이터 포착</text>
+                                        </svg>
+                                    </div>
+                                    <div className="absolute left-[40%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 text-center font-black">
+                                        <div className="text-red-600 font-black"><Icons.map className="w-14 h-14 drop-shadow-2xl animate-bounce" /></div>
+                                        <div className="mt-2 bg-blue-800 text-white text-[11px] font-black px-4 py-1.5 rounded-full shadow-2xl border-2 border-white font-black">기준 매물</div>
+                                    </div>
+                                    <div className="absolute left-[65%] top-[45%] z-30 flex flex-col items-center font-black font-black font-black">
+                                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-xl border-4 border-green-500 font-black font-black">
+                                           <Icons.box className="w-6 h-6 text-green-500 font-black" />
+                                        </div>
+                                        <div className="mt-2 bg-green-600 text-white text-[11px] px-2 py-1 rounded-md font-black shadow-md font-black font-black">옆 동네 실거래가</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )
+                },
+                // 2. 의사결정: Redis vs Elasticsearch (이 부분이 중심!)
+                {
+                    title: "의사결정 (Why & How)",
+                    subtitle: "Choosing the Right Engine for Complex Spatial Queries",
+                    content: (
+                        <div className="grid grid-cols-2 gap-10 h-full pt-4 font-black">
+                            <div className="bg-white p-10 rounded-[3rem] shadow-xl border-t-[14px] border-slate-200 opacity-40 grayscale flex flex-col justify-between font-black">
+                                <h4 className="text-4xl font-black text-slate-800 mb-8 flex justify-between items-center font-black italic font-black">Redis Geo <Icons.zap className="w-10 h-10" /></h4>
+                                <ul className="space-y-6 text-xl font-bold text-slate-500 list-none font-black font-black">
+                                    <li className="flex gap-4 font-black">❌ 복합 조건 필터링 불가 (면적/타입 조합 불가)</li>
+                                    <li className="flex gap-4 font-black">❌ 정렬 옵션의 한계 (거리순 고정, 평단가순 불가)</li>
+                                    <li className="flex gap-4 font-black">❌ 데이터 영속성 관리 비용 및 데이터 유실 위험</li>
+                                </ul>
+                                <p className="mt-8 text-slate-400 font-black font-black">"단순 좌표 조회에만 최적화됨"</p>
+                            </div>
+                            <div className="bg-blue-900 p-10 rounded-[3rem] shadow-2xl border-t-[14px] border-blue-400 text-white transform scale-105 z-10 flex flex-col justify-between font-black font-black">
+                                <h4 className="text-4xl font-black flex justify-between items-center mb-8 font-black font-black font-black">Elasticsearch <ESLogo size={48} /></h4>
+                                <ul className="space-y-6 text-xl font-bold text-blue-100 list-none font-black font-black font-black">
+                                    <li className="flex gap-4 font-black font-black">✔ Bool Query 기반 지리-속성 복합 검색 완벽 지원</li>
+                                    <li className="flex gap-4 font-black font-black">✔ Painless Script 엔진 레벨 실시간 평단가 연산</li>
+                                    <li className="flex gap-4 font-black font-black">✔ Aggregation을 통한 실시간 중앙값 통계 산출</li>
+                                </ul>
+                                <div className="mt-8 pt-6 border-t border-blue-800 text-right text-3xl font-black text-blue-400 uppercase font-black font-black font-black">Final Stack Choice</div>
+                            </div>
+                        </div>
+                    )
+                },
+                // 3. 주요 로직 및 파이프라인 (아이콘과 화살표로 데이터 흐름 증명)
+                {
+                    title: "주요 로직 및 파이프라인",
+                    subtitle: "End-to-End Automated Data Flow",
+                    content: (
+                        <div className="flex flex-col h-full gap-8 justify-center items-center font-black font-black">
+                            <div className="flex items-center justify-between w-full max-w-5xl bg-white p-12 rounded-[4rem] shadow-2xl relative border-4 border-blue-50 font-black font-black font-black font-black">
+                                {[
+                                    { icon: Icons.download, name: "데이터 수집", sub: "공공데이터 API" },
+                                    { icon: Icons.refresh, name: "지오코딩", sub: "Naver/Kakao Fallback" },
+                                    { icon: Icons.box, name: "인덱싱", sub: "ES geo_point" },
+                                    { icon: Icons.search, name: "반경 검색", sub: "200ms 응답 보장" },
+                                    { icon: Icons.chart, name: "시세 분석", sub: "중앙값 정규화" }
+                                ].map((Step, idx) => (
+                                    <React.Fragment key={idx}>
+                                        <div className="flex flex-col items-center group relative flex-1 font-black">
+                                            <div className="w-24 h-24 bg-blue-50 rounded-[2rem] flex items-center justify-center group-hover:bg-blue-600 transition-all shadow-lg group-hover:scale-110 border-2 border-blue-100 font-black">
+                                                <Step.icon className="w-12 h-12 text-blue-700 group-hover:text-white transition-colors font-black" />
+                                            </div>
+                                            <h5 className="mt-4 font-black text-slate-800 text-sm font-black font-black font-black">{Step.name}</h5>
+                                            <span className="text-[10px] text-slate-400 font-black font-black font-black">{Step.sub}</span>
+                                        </div>
+                                        {idx < 4 && (
+                                            <div className="flex items-center justify-center px-4 font-black">
+                                                <Icons.chevronRight className="w-8 h-8 text-blue-200 arrow-anim font-black" />
+                                            </div>
+                                        )}
+                                    </React.Fragment>
+                                ))}
+                            </div>
+                            <div className="bg-slate-800 p-8 rounded-[3rem] w-full max-w-5xl flex justify-between items-center text-white font-black shadow-xl font-black">
+                                <div className="flex items-center gap-6 font-black font-black">
+                                    <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center font-black text-white text-xl shadow-lg font-black font-black">CODE</div>
+                                    <p className="text-xl font-bold font-black font-black">지오코딩 재시도 전략: <span className="text-blue-400 underline underline-offset-4 font-black">PENDING → RETRY → SUCCESS</span></p>
+                                </div>
+                                <div className="text-right border-l-2 border-slate-700 pl-8 font-black font-black">
+                                    <p className="text-xs text-slate-400 uppercase font-black tracking-widest font-black">Error Handling</p>
+                                    <p className="text-2xl font-black text-blue-400 font-black">성공률 95% 달성</p>
+                                </div>
+                            </div>
+                        </div>
+                    )
+                },
+                // 4. 상세 구현 로직 (Painless Script & Median)
+                {
+                    title: "상세 구현 로직",
+                    subtitle: "Advanced Scripting & Statistics",
+                    content: (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 h-full pt-4 font-black font-black font-black">
+                            <div className="flex flex-col gap-6 font-black">
+                                <div className="glass-panel p-10 rounded-[3rem] border-2 border-blue-100 shadow-xl flex-grow flex flex-col justify-center font-black">
+                                    <div className="flex items-center gap-4 mb-6 font-black font-black">
+                                        <div className="bg-blue-600 p-3 rounded-2xl shadow-lg text-white font-black"><Icons.refresh className="w-8 h-8 font-black" /></div>
+                                        <h4 className="text-3xl font-black text-blue-900 font-black font-black">Painless Scripting</h4>
+                                    </div>
+                                    <p className="text-lg text-slate-600 leading-relaxed font-black mb-8 font-black">
+                                        엔진 레벨에서 <strong>실시간 평단가</strong>를 연산하여 정렬에 활용합니다. <strong>Zero Division</strong> 예외를 방지하는 방어 코드를 적용했습니다.
+                                    </p>
+                                    <div className="bg-slate-900 p-6 rounded-2xl font-mono text-sm text-blue-300 shadow-inner border-t-4 border-blue-500 overflow-x-auto font-black font-black font-black">
+                                        <div className="text-slate-500 mb-2 font-black italic font-black font-black font-black">// 방어 코드: 면적/데이터 유무 체크</div>
+                                        <span className="text-blue-400 font-black">if</span> (doc['area'].size() == 0 || doc['area'].value == 0) <span className="text-white font-black">return 0;</span><br/>
+                                        <span className="text-white font-black font-black">return</span> doc['price'].value / doc['area'].value;
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col gap-6 font-black font-black">
+                                <div className="bg-blue-900 p-10 rounded-[3rem] text-white shadow-2xl relative overflow-hidden flex flex-col justify-center font-black font-black font-black">
+                                    <p className="text-blue-400 uppercase font-black text-xs mb-4 font-black">Normalization Algorithm</p>
+                                    <div className="space-y-4 font-black font-black">
+                                        <p className="text-3xl font-black leading-tight border-b-2 border-blue-700 pb-4 text-center font-black">
+                                            시세 비율(%) = <br/>
+                                            <span className="text-blue-400 underline decoration-blue-400 font-black">매물 평단가</span> / <span className="text-white underline decoration-white font-black font-black">주변 중앙값</span> × 100
+                                        </p>
+                                        <p className="text-sm text-blue-200 text-center font-black font-black font-black">"이상치를 제거하여 데이터의 객관성 확보"</p>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-6 flex-grow text-center font-black font-black font-black">
+                                    <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border border-slate-100 flex flex-col items-center justify-center font-black">
+                                        <div className="text-red-500 mb-2 font-black"><Icons.chart className="w-8 h-8 font-black" /></div>
+                                        <h5 className="font-black text-red-500 mb-1 text-lg font-black font-black font-black">평균(Average)</h5>
+                                        <p className="text-[11px] text-slate-400 font-black font-black font-black font-black font-black font-black font-black font-black">고가 매물에 왜곡됨</p>
+                                    </div>
+                                    <div className="bg-blue-600 p-6 rounded-[2.5rem] shadow-2xl text-white flex flex-col items-center justify-center font-black font-black font-black font-black">
+                                        <div className="text-white mb-2 font-black font-black"><Icons.award className="w-8 h-8 font-black" /></div>
+                                        <h5 className="font-black text-white mb-1 text-lg font-black font-black font-black font-black font-black font-black font-black font-black">중앙값(Median)</h5>
+                                        <p className="text-[11px] text-blue-100 font-black font-black font-black font-black font-black font-black font-black font-black font-black">실제 시세 반영 최적</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )
+                },
+                // 5. 성과 및 회고
+                {
+                    title: "성과 및 회고",
+                    subtitle: "Project Success & Personal Growth",
+                    content: (
+                        <div className="grid grid-cols-2 gap-10 h-full items-stretch pt-6 font-black text-center font-black">
+                            <div className="bg-green-50 p-10 rounded-[4rem] border-2 border-green-200 shadow-xl flex flex-col justify-center space-y-8 font-black font-black font-black">
+                                <h4 className="text-3xl font-black text-green-700 flex items-center justify-center gap-5 font-black font-black font-black font-black font-black"><Icons.award className="w-12 h-12 font-black" /> 핵심 기술적 성과</h4>
+                                <ul className="space-y-6 text-xl font-bold text-green-900/70 list-none font-black text-left font-black font-black font-black font-black">
+                                    <li className="flex gap-4 font-black font-black font-black">✅ <strong className="text-green-900 font-black font-black font-black">지오코딩 이중화</strong>로 매칭률 95% 달성</li>
+                                    <li className="flex gap-4 font-black font-black font-black">✅ <strong className="text-green-900 font-black font-black font-black font-black font-black">중앙값 지표</strong>로 시세 신뢰도 확보</li>
+                                    <li className="flex gap-4 font-black font-black font-black font-black font-black font-black font-black">✅ <strong className="text-green-900 font-black font-black font-black font-black font-black font-black font-black font-black">ES 최적화</strong>로 Sub-200ms 검색 보장</li>
+                                </ul>
+                            </div>
+                            <div className="bg-blue-50 p-10 rounded-[4rem] border-2 border-blue-200 shadow-xl flex flex-col justify-center space-y-8 font-black text-center font-black font-black font-black">
+                                <h4 className="text-3xl font-black text-blue-700 flex items-center justify-center gap-5 font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black"><Icons.book className="w-12 h-12 font-black font-black" /> 개인적 학습 포인트</h4>
+                                <p className="text-xl text-blue-900/80 font-bold leading-relaxed font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black font-black text-center font-black">
+                                    "해결해야 할 <strong>'문제의 복잡도'</strong>에 맞는 아키텍처를 선택하는 법을 배웠습니다. 기술은 목표가 아닌 수단임을 다시 깨달았습니다."
+                                </p>
+                            
+                            </div>
+                        </div>
+                    )
+                }
+            ];
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-slate-300">
+                    <div className="w-full max-w-6xl relative transition-all duration-500">
+                        <SlideLayout 
+                            title={slides[currentSlide].title} 
+                            subtitle={slides[currentSlide].subtitle}
+                            slideNumber={currentSlide + 1}
+                            totalSlides={slides.length}
+                            isCover={slides[currentSlide].isCover}
+                        >
+                            {slides[currentSlide].content}
+                        </SlideLayout>
+                    </div>
+                    
+                    <div className="mt-8 flex gap-8 items-center bg-white/90 backdrop-blur-xl px-12 py-5 rounded-[3rem] shadow-2xl border-4 border-white/50">
+                        <button 
+                            onClick={() => setCurrentSlide(prev => Math.max(0, prev - 1))}
+                            className="p-4 bg-slate-100 hover:bg-blue-600 hover:text-white rounded-[2rem] transition-all disabled:opacity-20 shadow-md font-black"
+                            disabled={currentSlide === 0}
+                        >
+                           <Icons.chevronRight className="w-8 h-8 rotate-180 font-black" />
+                        </button>
+                        <div className="flex gap-3">
+                            {slides.map((_, i) => (
+                                <button key={i} onClick={() => setCurrentSlide(i)} className={`h-4 rounded-full transition-all duration-700 ${currentSlide === i ? 'bg-blue-600 w-20 shadow-lg shadow-blue-300 font-black' : 'bg-slate-300 w-4 hover:bg-slate-400 font-black font-black'}`} />
+                            ))}
+                        </div>
+                        <button 
+                            onClick={() => setCurrentSlide(prev => Math.min(slides.length - 1, prev + 1))}
+                            className="p-4 bg-slate-100 hover:bg-blue-600 hover:text-white rounded-[2rem] transition-all disabled:opacity-20 shadow-md font-black"
+                            disabled={currentSlide === slides.length - 1}
+                        >
+                           <Icons.chevronRight className="w-8 h-8 font-black font-black" />
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
